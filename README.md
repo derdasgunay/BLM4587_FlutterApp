@@ -4,10 +4,10 @@
 
 Bu proje, BLM4587 iOS ile Mobil Uygulama Geliştirme I dersi için geliştirilen **Rutin Ağı** alışkanlık takip asistanıdır. Flutter mobil uygulaması (`mobile`) ve Python FastAPI servisi (`api`) aynı depoda durur. Hedef platform Android’dir.
 
-Şu an 4. hafta tamamlanmıştır.
+Şu an 5. hafta tamamlanmıştır.
 
-- **API (`api`)**: PostgreSQL bağlantısı, SQLAlchemy modelleri (`User`, `Category`, `Habit`, `DailyLog`, `Reminder`) ve iki Alembic migration'ı kuruludur. Alışkanlıklar ve kategoriler için tam CRUD, günlük kayıt ve zincir (streak) uçları Swagger'da denenebilir.
-- **Mobil (`mobile`)**: Flutter arayüz iskeleti, sayfa yönlendirmeleri (navigation) ve UI/UX şablonu hazırdır. Ekranlar örnek verilerle çalışır, henüz API'ye bağlı değildir. Giriş ekranı şimdilik kontrolsüz geçer.
+- **API (`api`)**: PostgreSQL bağlantısı, SQLAlchemy modelleri (`User`, `Category`, `Habit`, `DailyLog`, `Reminder`) ve iki Alembic migration'ı kuruludur. Alışkanlıklar ve kategoriler için tam CRUD, günlük kayıt ve zincir (streak) uçları Swagger'da denenebilir. Kullanıcı kaydı ve girişi JWT ile yapılır.
+- **Mobil (`mobile`)**: Flutter arayüz iskeleti, sayfa yönlendirmeleri (navigation) ve UI/UX şablonu hazırdır. Kayıt, giriş ve profil ekranları API'ye bağlıdır, token telefonda saklanır. Alışkanlık, detay, form ve kategori ekranları hâlâ örnek verilerle çalışır.
 
 ### Dönem projesi videoları ve proje planı için [tıklayınız](https://drive.google.com/drive/folders/1Ut3m9OrrErO2O-cysbl3OEHaiOzV2-6A?usp=sharing)
 
@@ -22,9 +22,11 @@ Bu proje, BLM4587 iOS ile Mobil Uygulama Geliştirme I dersi için geliştirilen
 - **Alışkanlıklar** (`GET /habits`, `GET /habits/{id}`, `POST /habits`, `PUT /habits/{id}`, `DELETE /habits/{id}`): tam CRUD. Alışkanlık döngüsü alanları: işaret (`cue`), çekici kılma (`attraction`), kolaylaştırma (`easy_step`), ödül (`reward`).
 - **Günlük kayıt ve zincir** (`POST /habits/{id}/logs`, `GET /habits/{id}/logs`, `GET /habits/{id}/streak`): aynı güne tek kayıt, ardışık tamamlanan gün sayısı.
 - **Kullanıcı oluşturma** (`POST /users`): şifre Argon2 ile özetlenerek saklanır.
+- **Kimlik doğrulama** (`POST /auth/register`, `POST /auth/login`, `GET /auth/me`): kayıt olan kullanıcı her zaman Member olur. Giriş başarılıysa JWT (HS256, 60 dakika geçerli) döner. `/auth/me`, `Authorization: Bearer <token>` başlığıyla giriş yapan kullanıcının bilgisini verir, token yoksa ya da geçersizse 401 döner.
 
 ### Mobil
 
+- **Giriş ve kayıt**: formlarda doğrulama vardır (e-posta biçimi, en az 8 karakterlik şifre). Kayıt sonrası otomatik giriş yapılır. Token `shared_preferences` ile saklanır, profil ekranı bilgileri `GET /auth/me` ile alır ve çıkış yapınca token silinir. Bu işlerin hepsi `lib/features/auth/auth_service.dart` içindedir.
 - **Ekranlar**: açılış, giriş, kayıt, alışkanlık listesi, alışkanlık detayı, alışkanlık formu (ekleme ve düzenleme), profil ve kategori yönetimi (Admin).
 - **Yönlendirme**: sayfa adresleri `lib/core/routes.dart` içinde, rota tablosu `lib/app.dart` içindedir. Ana sayfada Alışkanlıklar ve Profil sekmeli alt menü bulunur.
 - **UI/UX şablonu**: ortak renkler ve tema `lib/core/theme` altındadır, tekrar kullanılan parçalar `lib/widgets` altındadır.
@@ -34,7 +36,7 @@ Bu proje, BLM4587 iOS ile Mobil Uygulama Geliştirme I dersi için geliştirilen
 
 Python 3.12, `uv`, PostgreSQL ve Flutter SDK kurulu olmalıdır. Flutter sürümü Dart 3.11.5 veya üstünü içermelidir (`mobile/pubspec.yaml`).
 
-API’yi başlatmak için (ilk kurulumda PostgreSQL'de veritabanı ve kullanıcı oluşturun, `api/.env.example` dosyasını `api/.env` olarak kopyalayıp bağlantı bilgilerini yazın):
+API’yi başlatmak için (ilk kurulumda PostgreSQL'de veritabanı ve kullanıcı oluşturun, `api/.env.example` dosyasını `api/.env` olarak kopyalayıp `DATABASE_URL` bağlantı bilgisini ve `JWT_SECRET_KEY` gizli anahtarını yazın; anahtar için `python -c "import secrets; print(secrets.token_hex(32))"` komutuyla rastgele bir değer üretebilirsiniz):
 
 ```bash
 cd api
@@ -56,4 +58,4 @@ flutter pub get
 flutter run
 ```
 
-Mobil uygulama şu an API'ye bağlanmaz, bu yüzden API adresi ayarı gerekmez. API bağlantısı eklendiğinde adresin nasıl ayarlanacağı bu bölüme yazılacaktır.
+Mobil uygulama API'ye `mobile/lib/features/auth/auth_service.dart` dosyasındaki adresle bağlanır. Varsayılan adres `http://10.0.2.2:8000` olarak yazılıdır, bu adres Android emülatöründen bilgisayardaki `localhost`'a ulaşır. Dosyada bu adres üç yerde geçer (`/auth/login`, `/auth/register`, `/auth/me`). Gerçek cihazda çalıştırırsanız üçünü de bilgisayarınızın yerel ağdaki IP adresiyle değiştirin (örneğin `http://192.168.1.20:8000`) ve API'yi `--host 0.0.0.0` ile başlatın. Android'in `http` adreslerine izin vermesi için `AndroidManifest.xml` içinde `INTERNET` izni ve `usesCleartextTraffic` ayarı tanımlıdır.
