@@ -20,3 +20,13 @@ class UserRead(BaseModel):
     display_name: str
     role: UserRole
     created_at: datetime
+
+class RegisterRequest(BaseModel):
+    email: str = Field(max_length=255, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    password: str = Field(min_length=8, max_length=128)
+    display_name: str = Field(min_length=1, max_length=100)
+
+
+class TokenResponse (BaseModel):
+    access_token: str
+    token_type: str = "bearer" 

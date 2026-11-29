@@ -12,7 +12,7 @@ from app.models.user import User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
-hasher = PasswordHasher()
+_hasher = PasswordHasher()
 
 
 def hash_password(password: str) -> str:
