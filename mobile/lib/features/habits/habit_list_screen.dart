@@ -1,20 +1,52 @@
 import 'package:flutter/material.dart';
 
 import '../../core/routes.dart';
+import 'habit_service.dart';
 import 'widgets/habit_card.dart';
 
-/// Şablon: liste örnek metinlerle dolu, veri 6. haftada API'den gelecek.
-class HabitListScreen extends StatelessWidget {
+class HabitListScreen extends StatefulWidget {
   const HabitListScreen({super.key});
 
-  static const _sampleHabits = [
-    (name: 'Sabah suyu', meta: 'Sağlık · Günde 1 kez', streak: 12, done: true, active: true),
-    (name: '20 dk kitap okuma', meta: 'Eğitim · Günde 1 kez', streak: 7, done: false, active: true),
-    (name: 'Akşam koşusu', meta: 'Spor · Haftada 3 kez', streak: 2, done: false, active: true),
-    (name: 'Ders tekrarı', meta: 'Üretkenlik · Günde 1 kez', streak: 4, done: true, active: true),
-    (name: 'Ekransız uyku hazırlığı', meta: 'Uyku · Günde 1 kez', streak: 9, done: false, active: true),
-    (name: 'Meditasyon', meta: 'Kategorisiz · Günde 1 kez', streak: 0, done: false, active: false),
-  ];
+  @override
+  State<HabitListScreen> createState() => _HabitListScreenState();
+}
+
+class _HabitListScreenState extends State<HabitListScreen> {
+  late final Future<List<Habit>> _habitsFuture = fetchHabits();
+
+  Widget _buildBody(AsyncSnapshot<List<Habit>> snapshot) {
+    if (snapshot.connectionState != ConnectionState.done) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 40),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (snapshot.hasError) {
+      return const Text('Alışkanlıklar yüklenemedi');
+    }
+
+    final habits = snapshot.data!;
+    if (habits.isEmpty) {
+      return const Text('Henüz alışkanlığın yok');
+    }
+
+    return Column(
+      children: [
+        for (final habit in habits)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: HabitCard(
+              name: habit.name,
+              meta: habit.meta,
+              streak: habit.streak,
+              done: habit.done,
+              isActive: habit.isActive,
+              onTap: () => Navigator.pushNamed(context, AppRoutes.habitDetail),
+            ),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,18 +60,10 @@ class HabitListScreen extends StatelessWidget {
               style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.5),
             ),
             const SizedBox(height: 16),
-            for (final habit in _sampleHabits)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: HabitCard(
-                  name: habit.name,
-                  meta: habit.meta,
-                  streak: habit.streak,
-                  done: habit.done,
-                  isActive: habit.active,
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.habitDetail),
-                ),
-              ),
+            FutureBuilder<List<Habit>>(
+              future: _habitsFuture,
+              builder: (context, snapshot) => _buildBody(snapshot),
+            ),
           ],
         ),
       ),
