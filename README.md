@@ -4,10 +4,10 @@
 
 Bu proje, BLM4587 iOS ile Mobil Uygulama Geliştirme I dersi için geliştirilen **Rutin Ağı** alışkanlık takip asistanıdır. Flutter mobil uygulaması (`mobile`) ve Python FastAPI servisi (`api`) aynı depoda durur. Hedef platform Android’dir.
 
-Şu an 5. hafta tamamlanmıştır.
+Şu an 6. hafta tamamlanmıştır.
 
 - **API (`api`)**: PostgreSQL bağlantısı, SQLAlchemy modelleri (`User`, `Category`, `Habit`, `DailyLog`, `Reminder`) ve iki Alembic migration'ı kuruludur. Alışkanlıklar ve kategoriler için tam CRUD, günlük kayıt ve zincir (streak) uçları Swagger'da denenebilir. Kullanıcı kaydı ve girişi JWT ile yapılır.
-- **Mobil (`mobile`)**: Flutter arayüz iskeleti, sayfa yönlendirmeleri (navigation) ve UI/UX şablonu hazırdır. Kayıt, giriş ve profil ekranları API'ye bağlıdır, token telefonda saklanır. Alışkanlık, detay, form ve kategori ekranları hâlâ örnek verilerle çalışır.
+- **Mobil (`mobile`)**: Flutter arayüz iskeleti, sayfa yönlendirmeleri (navigation) ve UI/UX şablonu hazırdır. Kayıt, giriş ve profil ekranları API'ye bağlıdır, token telefonda saklanır. Alışkanlık listesi API'den salt okunur olarak gelir. Detay, form ve kategori ekranları hâlâ örnek verilerle çalışır.
 
 ### Dönem projesi videoları ve proje planı için [tıklayınız](https://drive.google.com/drive/folders/1Ut3m9OrrErO2O-cysbl3OEHaiOzV2-6A?usp=sharing)
 
@@ -27,6 +27,7 @@ Bu proje, BLM4587 iOS ile Mobil Uygulama Geliştirme I dersi için geliştirilen
 ### Mobil
 
 - **Giriş ve kayıt**: formlarda doğrulama vardır (e-posta biçimi, en az 8 karakterlik şifre). Kayıt sonrası otomatik giriş yapılır. Token `shared_preferences` ile saklanır, profil ekranı bilgileri `GET /auth/me` ile alır ve çıkış yapınca token silinir. Bu işlerin hepsi `lib/features/auth/auth_service.dart` içindedir.
+- **Alışkanlık listesi**: `lib/features/habits/habit_service.dart` içindeki `fetchHabits()`, giriş yapan kullanıcının alışkanlıklarını (`GET /habits?user_id=`), kategorileri, her alışkanlığın zincirini ve günlük kayıtlarını çeker. Kartta kategori ve sıklık ("Sağlık · Günde 1 kez", kategori yoksa "Kategorisiz"), zincir, bugün tamamlandı işareti ve pasif etiketi görünür. Liste boşsa ya da istek başarısızsa sabit bir mesaj gösterilir.
 - **Ekranlar**: açılış, giriş, kayıt, alışkanlık listesi, alışkanlık detayı, alışkanlık formu (ekleme ve düzenleme), profil ve kategori yönetimi (Admin).
 - **Yönlendirme**: sayfa adresleri `lib/core/routes.dart` içinde, rota tablosu `lib/app.dart` içindedir. Ana sayfada Alışkanlıklar ve Profil sekmeli alt menü bulunur.
 - **UI/UX şablonu**: ortak renkler ve tema `lib/core/theme` altındadır, tekrar kullanılan parçalar `lib/widgets` altındadır.
@@ -58,4 +59,4 @@ flutter pub get
 flutter run
 ```
 
-Mobil uygulama API'ye `mobile/lib/features/auth/auth_service.dart` dosyasındaki adresle bağlanır. Varsayılan adres `http://10.0.2.2:8000` olarak yazılıdır, bu adres Android emülatöründen bilgisayardaki `localhost`'a ulaşır. Dosyada bu adres üç yerde geçer (`/auth/login`, `/auth/register`, `/auth/me`). Gerçek cihazda çalıştırırsanız üçünü de bilgisayarınızın yerel ağdaki IP adresiyle değiştirin (örneğin `http://192.168.1.20:8000`) ve API'yi `--host 0.0.0.0` ile başlatın. Android'in `http` adreslerine izin vermesi için `AndroidManifest.xml` içinde `INTERNET` izni ve `usesCleartextTraffic` ayarı tanımlıdır.
+Mobil uygulama API adresini `mobile/lib/features/auth/auth_service.dart` dosyasındaki `baseUrl` sabitinden alır, tüm istekler bu sabiti kullanır. Varsayılan değer `http://10.0.2.2:8000`'dir, bu adres Android emülatöründen bilgisayardaki `localhost`'a ulaşır. Gerçek cihazda çalıştırırsanız `baseUrl`'i bilgisayarınızın yerel ağdaki IP adresiyle değiştirin (örneğin `http://192.168.1.20:8000`) ve API'yi `--host 0.0.0.0` ile başlatın. Android'in `http` adreslerine izin vermesi için `AndroidManifest.xml` içinde `INTERNET` izni ve `usesCleartextTraffic` ayarı tanımlıdır.
