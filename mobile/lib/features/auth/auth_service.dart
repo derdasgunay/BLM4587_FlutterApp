@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+// Emülatörden bilgisayardaki API'ye ulaşmak için 10.0.2.2 kullanılır.
+const baseUrl = 'http://10.0.2.2:8000';
 const _tokenKey = 'token';
 
 class AuthException implements Exception {
@@ -17,7 +19,7 @@ Future<String?> readToken() async {
 
 Future<void> login(String email, String password) async {
   final r = await http.post(
-    Uri.parse('http://10.0.2.2:8000/auth/login'),
+    Uri.parse('$baseUrl/auth/login'),
     body: {'username': email, 'password': password},
   );
   if (r.statusCode != 200) throw AuthException('Giriş başarısız');
@@ -27,7 +29,7 @@ Future<void> login(String email, String password) async {
 
 Future<void> register(String name, String email, String password) async {
   final r = await http.post(
-    Uri.parse('http://10.0.2.2:8000/auth/register'),
+    Uri.parse('$baseUrl/auth/register'),
     headers: {'Content-Type': 'application/json'},
     body: jsonEncode({
       'display_name': name,
@@ -43,7 +45,7 @@ Future<Map<String, dynamic>?> me() async {
   final token = await readToken();
   if (token == null) return null;
   final r = await http.get(
-    Uri.parse('http://10.0.2.2:8000/auth/me'),
+    Uri.parse('$baseUrl/auth/me'),
     headers: {'Authorization': 'Bearer $token'},
   );
   if (r.statusCode == 200) {
