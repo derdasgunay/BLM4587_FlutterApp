@@ -18,7 +18,7 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
     return create_user(UserCreate(**data.model_dump()), db)
 
 
-@router.post("/login", )
+@router.post("/login", response_model=TokenResponse)
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == form.username.lower()))
     
