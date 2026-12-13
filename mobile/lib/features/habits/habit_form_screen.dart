@@ -28,7 +28,6 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
   bool _isActive = true;
   bool _loading = true;
   bool _loadError = false;
-  bool _saving = false;
 
   bool get _isEditing => widget.habitId != null;
 
@@ -128,7 +127,6 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _saving = true);
     final body = _buildBody();
     try {
       if (_isEditing) {
@@ -139,8 +137,6 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (_) {
-      if (!mounted) return;
-      setState(() => _saving = false);
       _showMessage('Alışkanlık kaydedilemedi');
     }
   }
@@ -272,7 +268,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                       child: SizedBox(
                         width: double.infinity,
                         child: FilledButton(
-                          onPressed: _saving ? null : _save,
+                          onPressed: _save,
                           child: Text(_isEditing ? 'Değişiklikleri kaydet' : 'Kaydet'),
                         ),
                       ),

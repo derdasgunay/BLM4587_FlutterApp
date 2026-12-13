@@ -5,13 +5,6 @@ import '../../core/theme/app_colors.dart';
 import '../../widgets/common.dart';
 import 'habit_service.dart';
 
-const _months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-
-String _shortDate(String isoDate) {
-  final date = DateTime.parse(isoDate);
-  return '${date.day} ${_months[date.month - 1]}';
-}
-
 String _textOrDash(String? value) {
   if (value == null || value.isEmpty) return '—';
   return value;
@@ -28,7 +21,6 @@ class HabitDetailScreen extends StatefulWidget {
 
 class _HabitDetailScreenState extends State<HabitDetailScreen> {
   late Future<HabitDetail> _detailFuture = fetchHabitDetail(widget.habitId);
-  bool _busy = false;
 
   void _reload() {
     final future = fetchHabitDetail(widget.habitId);
@@ -47,7 +39,6 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
   }
 
   Future<void> _toggleToday(bool doneToday) async {
-    setState(() => _busy = true);
     try {
       if (doneToday) {
         await unmarkToday(widget.habitId);
@@ -58,7 +49,6 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
       if (mounted) _showMessage('İşlem kaydedilemedi');
     }
     if (!mounted) return;
-    setState(() => _busy = false);
     _reload();
   }
 
@@ -137,7 +127,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
             if (logs.isEmpty) const Text('Henüz kayıt yok'),
             for (var i = 0; i < logs.length; i++)
               _LogRow(
-                date: _shortDate(logs[i]['log_date']),
+                date: logs[i]['log_date'],
                 done: logs[i]['completed'],
                 showDivider: i > 0,
               ),
@@ -161,7 +151,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
         child: Row(
           children: [
             OutlinedButton(
-              onPressed: _busy ? null : _delete,
+              onPressed: _delete,
               style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
               child: const Text('Sil'),
             ),
@@ -169,7 +159,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
             if (isActive)
               Expanded(
                 child: FilledButton(
-                  onPressed: _busy ? null : () => _toggleToday(detail.doneToday),
+                  onPressed: () => _toggleToday(detail.doneToday),
                   child: Text(detail.doneToday ? 'Geri al' : 'Bugün yaptım'),
                 ),
               ),
