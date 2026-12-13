@@ -91,14 +91,12 @@ class HabitDetail {
   final String meta;
   final int streak;
   final List<dynamic> logs;
-  final bool doneToday;
 
   HabitDetail({
     required this.habit,
     required this.meta,
     required this.streak,
     required this.logs,
-    required this.doneToday,
   });
 }
 
@@ -118,7 +116,6 @@ Future<HabitDetail> fetchHabitDetail(int id) async {
     meta: _meta(habit, categoryNames),
     streak: results[2]['streak'],
     logs: logs,
-    doneToday: _isDoneToday(logs),
   );
 }
 

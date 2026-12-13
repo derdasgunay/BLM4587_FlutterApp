@@ -38,20 +38,6 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
     if (saved == true) _reload();
   }
 
-  Future<void> _toggleToday(bool doneToday) async {
-    try {
-      if (doneToday) {
-        await unmarkToday(widget.habitId);
-      } else {
-        await markToday(widget.habitId);
-      }
-    } catch (_) {
-      if (mounted) _showMessage('İşlem kaydedilemedi');
-    }
-    if (!mounted) return;
-    _reload();
-  }
-
   Future<bool> _confirmDelete() async {
     final answer = await showDialog<bool>(
       context: context,
@@ -137,9 +123,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
     );
   }
 
-  Widget _buildActions(HabitDetail detail) {
-    final isActive = detail.habit['is_active'] == true;
-
+  Widget _buildActions() {
     return SafeArea(
       top: false,
       child: Container(
@@ -148,22 +132,13 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
           color: AppColors.background,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        child: Row(
-          children: [
-            OutlinedButton(
-              onPressed: _delete,
-              style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
-              child: const Text('Sil'),
-            ),
-            const SizedBox(width: 10),
-            if (isActive)
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => _toggleToday(detail.doneToday),
-                  child: Text(detail.doneToday ? 'Geri al' : 'Bugün yaptım'),
-                ),
-              ),
-          ],
+        child: SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: _delete,
+            style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Sil'),
+          ),
         ),
       ),
     );
@@ -182,7 +157,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
     return Column(
       children: [
         Expanded(child: _buildContent(detail)),
-        _buildActions(detail),
+        _buildActions(),
       ],
     );
   }
