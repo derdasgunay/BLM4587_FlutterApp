@@ -27,6 +27,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
   String _period = 'Daily';
   bool _isActive = true;
   bool _loading = true;
+  bool _loadError = false;
   bool _saving = false;
 
   bool get _isEditing => widget.habitId != null;
@@ -59,9 +60,22 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
         _categories = categories;
         _loading = false;
       });
-    } catch (_) {
-      _showMessage('Form bilgileri yüklenemedi');
+    } catch (e) {
+      debugPrint('Form yüklenemedi: $e');
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = true;
+      });
     }
+  }
+
+  void _retry() {
+    setState(() {
+      _loading = true;
+      _loadError = false;
+    });
+    _load();
   }
 
   void _fillForm(Map<String, dynamic> habit) {
@@ -215,8 +229,25 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
     );
   }
 
+  Widget _buildLoadError() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Form bilgileri yüklenemedi'),
+          const SizedBox(height: 12),
+          FilledButton(onPressed: _retry, child: const Text('Tekrar dene')),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_loadError) {
+      return Scaffold(appBar: AppBar(), body: _buildLoadError());
+    }
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
