@@ -78,3 +78,35 @@ Future<List<Habit>> fetchHabits() async {
   final futures = habits.map((habit) => _buildHabit(habit, categoryNames));
   return Future.wait(futures);
 }
+
+Future<List<dynamic>> fetchCategories() async {
+  final categories = await _getJson('/categories');
+  return categories as List;
+}
+
+Future<Map<String, dynamic>> fetchHabit(int id) async {
+  final habit = await _getJson('/habits/$id');
+  return habit as Map<String, dynamic>;
+}
+
+Future<void> createHabit(Map<String, dynamic> body) async {
+  final user = await me();
+  if (user == null) throw Exception('Oturum bulunamadı');
+  body['user_id'] = user['id'];
+
+  final r = await http.post(
+    Uri.parse('$baseUrl/habits'),
+    headers: {'Content-Type': 'application/json'},
+    body: jsonEncode(body),
+  );
+  if (r.statusCode != 201) throw Exception('Alışkanlık eklenemedi');
+}
+
+Future<void> updateHabit(int id, Map<String, dynamic> body) async {
+  final r = await http.put(
+    Uri.parse('$baseUrl/habits/$id'),
+    headers: {'Content-Type': 'application/json'},
+    body: jsonEncode(body),
+  );
+  if (r.statusCode != 200) throw Exception('Alışkanlık güncellenemedi');
+}

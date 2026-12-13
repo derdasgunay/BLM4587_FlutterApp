@@ -15,13 +15,19 @@ class HabitDetailScreen extends StatelessWidget {
     (date: '17 Kas', done: false, note: 'Sınav haftası, vakit olmadı'),
   ];
 
+  Future<void> _openEditForm(BuildContext context) async {
+    final habitId = ModalRoute.of(context)?.settings.arguments as int?;
+    final saved = await Navigator.pushNamed(context, AppRoutes.habitForm, arguments: habitId);
+    if (saved == true && context.mounted) Navigator.pop(context, true);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         actions: [
           TextButton(
-            onPressed: () => Navigator.pushNamed(context, AppRoutes.habitForm, arguments: true),
+            onPressed: () => _openEditForm(context),
             style: TextButton.styleFrom(foregroundColor: AppColors.ink),
             child: const Text('Düzenle'),
           ),

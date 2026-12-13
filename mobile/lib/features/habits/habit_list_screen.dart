@@ -12,7 +12,14 @@ class HabitListScreen extends StatefulWidget {
 }
 
 class _HabitListScreenState extends State<HabitListScreen> {
-  late final Future<List<Habit>> _habitsFuture = fetchHabits();
+  late Future<List<Habit>> _habitsFuture = fetchHabits();
+
+  Future<void> _openPage(String route, {int? habitId}) async {
+    final saved = await Navigator.pushNamed(context, route, arguments: habitId);
+    if (saved == true) {
+      setState(() => _habitsFuture = fetchHabits());
+    }
+  }
 
   Widget _buildBody(AsyncSnapshot<List<Habit>> snapshot) {
     if (snapshot.connectionState != ConnectionState.done) {
@@ -41,7 +48,7 @@ class _HabitListScreenState extends State<HabitListScreen> {
               streak: habit.streak,
               done: habit.done,
               isActive: habit.isActive,
-              onTap: () => Navigator.pushNamed(context, AppRoutes.habitDetail),
+              onTap: () => _openPage(AppRoutes.habitDetail, habitId: habit.id),
             ),
           ),
       ],
@@ -68,7 +75,7 @@ class _HabitListScreenState extends State<HabitListScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.pushNamed(context, AppRoutes.habitForm),
+        onPressed: () => _openPage(AppRoutes.habitForm),
         label: const Text(
           '+ Yeni alışkanlık',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),

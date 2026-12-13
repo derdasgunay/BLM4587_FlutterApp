@@ -27,7 +27,7 @@ class RutinAgiApp extends StatelessWidget {
         AppRoutes.home: (context) => const MainShell(),
         AppRoutes.habitDetail: (context) => const HabitDetailScreen(),
         AppRoutes.habitForm: (context) => HabitFormScreen(
-              isEditing: ModalRoute.of(context)?.settings.arguments == true,
+              habitId: ModalRoute.of(context)?.settings.arguments as int?,
             ),
         AppRoutes.categories: (context) => const CategoryAdminScreen(),
       },
