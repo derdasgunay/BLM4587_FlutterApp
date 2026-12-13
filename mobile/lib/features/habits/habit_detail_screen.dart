@@ -3,22 +3,208 @@ import 'package:flutter/material.dart';
 import '../../core/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../widgets/common.dart';
+import 'habit_service.dart';
 
-/// Şablon: örnek bir alışkanlığın detayı.
-class HabitDetailScreen extends StatelessWidget {
+const _months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+String _shortDate(String isoDate) {
+  final date = DateTime.parse(isoDate);
+  return '${date.day} ${_months[date.month - 1]}';
+}
+
+String _textOrDash(String? value) {
+  if (value == null || value.isEmpty) return '—';
+  return value;
+}
+
+class HabitDetailScreen extends StatefulWidget {
   const HabitDetailScreen({super.key});
 
-  static const _sampleLogs = [
-    (date: '24 Kas', done: true, note: 'Yatmadan önce 25 sayfa'),
-    (date: '23 Kas', done: true, note: 'Not yok'),
-    (date: '22 Kas', done: true, note: 'Not yok'),
-    (date: '17 Kas', done: false, note: 'Sınav haftası, vakit olmadı'),
-  ];
+  @override
+  State<HabitDetailScreen> createState() => _HabitDetailScreenState();
+}
 
-  Future<void> _openEditForm(BuildContext context) async {
-    final habitId = ModalRoute.of(context)?.settings.arguments as int?;
-    final saved = await Navigator.pushNamed(context, AppRoutes.habitForm, arguments: habitId);
-    if (saved == true && context.mounted) Navigator.pop(context, true);
+class _HabitDetailScreenState extends State<HabitDetailScreen> {
+  late int _habitId;
+  Future<HabitDetail>? _detailFuture;
+  bool _busy = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_detailFuture != null) return;
+    _habitId = ModalRoute.of(context)!.settings.arguments as int;
+    _detailFuture = fetchHabitDetail(_habitId);
+  }
+
+  void _reload() {
+    final future = fetchHabitDetail(_habitId);
+    setState(() {
+      _detailFuture = future;
+    });
+  }
+
+  void _showMessage(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _openEditForm() async {
+    final saved = await Navigator.pushNamed(context, AppRoutes.habitForm, arguments: _habitId);
+    if (saved == true) _reload();
+  }
+
+  Future<void> _toggleToday(bool doneToday) async {
+    setState(() => _busy = true);
+    try {
+      if (doneToday) {
+        await unmarkToday(_habitId);
+      } else {
+        await markToday(_habitId);
+      }
+    } catch (_) {
+      if (mounted) _showMessage('İşlem kaydedilemedi');
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _reload();
+  }
+
+  Future<bool> _confirmDelete() async {
+    final answer = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Alışkanlık silinsin mi?'),
+        content: const Text('Bütün kayıtlarıyla birlikte silinecek.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Evet, sil'),
+          ),
+        ],
+      ),
+    );
+    return answer == true;
+  }
+
+  Future<void> _delete() async {
+    final confirmed = await _confirmDelete();
+    if (!confirmed) return;
+    try {
+      await deleteHabit(_habitId);
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } catch (_) {
+      if (mounted) _showMessage('Alışkanlık silinemedi');
+    }
+  }
+
+  Widget _buildContent(HabitDetail detail) {
+    final habit = detail.habit;
+    final logs = detail.logs;
+    final period = habit['period'] == 'Weekly' ? 'Haftalık' : 'Günlük';
+    final status = habit['is_active'] ? 'Aktif' : 'Pasif';
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      children: [
+        Text(
+          habit['name'],
+          style: const TextStyle(
+            fontSize: 28,
+            height: 1.15,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(detail.meta, style: const TextStyle(fontSize: 14, color: AppColors.muted)),
+        const SizedBox(height: 16),
+        _StreakBanner(streak: detail.streak),
+        const SizedBox(height: 16),
+        InfoCard(rows: [
+          InfoRow('Periyot', period),
+          InfoRow('Hedef', '${habit['target_count']} kez'),
+          InfoRow('Durum', status),
+        ]),
+        const SizedBox(height: 16),
+        SectionCard(
+          title: 'Alışkanlık döngüsü',
+          children: [
+            _LoopRow(label: 'İşaret', value: _textOrDash(habit['cue'])),
+            _LoopRow(label: 'Cazip kıl', value: _textOrDash(habit['attraction'])),
+            _LoopRow(label: 'Kolay adım', value: _textOrDash(habit['easy_step'])),
+            _LoopRow(label: 'Ödül', value: _textOrDash(habit['reward']), showDivider: false),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SectionCard(
+          title: 'Kayıtlar',
+          children: [
+            if (logs.isEmpty) const Text('Henüz kayıt yok'),
+            for (var i = 0; i < logs.length; i++)
+              _LogRow(
+                date: _shortDate(logs[i]['log_date']),
+                done: logs[i]['completed'],
+                note: logs[i]['note'] ?? 'Not yok',
+                showDivider: i > 0,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActions(HabitDetail detail) {
+    final isActive = detail.habit['is_active'] == true;
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        decoration: const BoxDecoration(
+          color: AppColors.background,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: Row(
+          children: [
+            OutlinedButton(
+              onPressed: _busy ? null : _delete,
+              style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+              child: const Text('Sil'),
+            ),
+            const SizedBox(width: 10),
+            if (isActive)
+              Expanded(
+                child: FilledButton(
+                  onPressed: _busy ? null : () => _toggleToday(detail.doneToday),
+                  child: Text(detail.doneToday ? 'Geri al' : 'Bugün yaptım'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(AsyncSnapshot<HabitDetail> snapshot) {
+    if (snapshot.connectionState != ConnectionState.done) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (snapshot.hasError) {
+      return const Center(child: Text('Alışkanlık yüklenemedi'));
+    }
+
+    final detail = snapshot.data!;
+    return Column(
+      children: [
+        Expanded(child: _buildContent(detail)),
+        _buildActions(detail),
+      ],
+    );
   }
 
   @override
@@ -27,105 +213,16 @@ class HabitDetailScreen extends StatelessWidget {
       appBar: AppBar(
         actions: [
           TextButton(
-            onPressed: () => _openEditForm(context),
+            onPressed: _openEditForm,
             style: TextButton.styleFrom(foregroundColor: AppColors.ink),
             child: const Text('Düzenle'),
           ),
           const SizedBox(width: 8),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-              children: [
-                const Text(
-                  '20 dk kitap okuma',
-                  style: TextStyle(
-                    fontSize: 28,
-                    height: 1.15,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const _StreakBanner(streak: 7),
-                const SizedBox(height: 16),
-                const InfoCard(rows: [
-                  InfoRow('Kategori', 'Eğitim'),
-                  InfoRow('Periyot', 'Günlük'),
-                  InfoRow('Hedef', 'Günde 1 kez'),
-                  InfoRow('Durum', 'Aktif'),
-                  InfoRow('Oluşturulma', '2 Kasım 2026'),
-                ]),
-                const SizedBox(height: 16),
-                const SectionCard(
-                  title: 'Alışkanlık döngüsü',
-                  children: [
-                    _LoopRow(label: 'İşaret', value: 'Akşam yemeğinden sonra çayımı aldığımda'),
-                    _LoopRow(label: 'Cazip kıl', value: 'Sevdiğim köşede, sevdiğim kitapla'),
-                    _LoopRow(label: 'Kolay adım', value: 'Sadece bir sayfa okuyarak başla'),
-                    _LoopRow(
-                      label: 'Ödül',
-                      value: 'Okuduğum bir cümleyi deftere yazmak',
-                      showDivider: false,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                SectionCard(
-                  title: 'Kayıtlar',
-                  children: [
-                    for (var i = 0; i < _sampleLogs.length; i++)
-                      _LogRow(
-                        date: _sampleLogs[i].date,
-                        done: _sampleLogs[i].done,
-                        note: _sampleLogs[i].note,
-                        showDivider: i > 0,
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              decoration: const BoxDecoration(
-                color: AppColors.background,
-                border: Border(top: BorderSide(color: AppColors.border)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const TextField(
-                    decoration: InputDecoration(hintText: 'Bugün için not (isteğe bağlı)'),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      OutlinedButton(
-                        onPressed: () {},
-                        style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
-                        child: const Text('Sil'),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: () {},
-                          child: const Text('Bugün tamamlandı'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+      body: FutureBuilder<HabitDetail>(
+        future: _detailFuture,
+        builder: (context, snapshot) => _buildBody(snapshot),
       ),
     );
   }

@@ -14,11 +14,38 @@ class HabitListScreen extends StatefulWidget {
 class _HabitListScreenState extends State<HabitListScreen> {
   late Future<List<Habit>> _habitsFuture = fetchHabits();
 
-  Future<void> _openPage(String route, {int? habitId}) async {
-    final saved = await Navigator.pushNamed(context, route, arguments: habitId);
-    if (saved == true) {
-      setState(() => _habitsFuture = fetchHabits());
+  void _refresh() {
+    final future = fetchHabits();
+    setState(() {
+      _habitsFuture = future;
+    });
+  }
+
+  Future<void> _openForm() async {
+    final saved = await Navigator.pushNamed(context, AppRoutes.habitForm);
+    if (saved == true) _refresh();
+  }
+
+  Future<void> _openDetail(int habitId) async {
+    await Navigator.pushNamed(context, AppRoutes.habitDetail, arguments: habitId);
+    _refresh();
+  }
+
+  Future<void> _toggleToday(Habit habit) async {
+    try {
+      if (habit.done) {
+        await unmarkToday(habit.id);
+      } else {
+        await markToday(habit.id);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('İşlem kaydedilemedi')),
+      );
     }
+    if (!mounted) return;
+    _refresh();
   }
 
   Widget _buildBody(AsyncSnapshot<List<Habit>> snapshot) {
@@ -48,7 +75,8 @@ class _HabitListScreenState extends State<HabitListScreen> {
               streak: habit.streak,
               done: habit.done,
               isActive: habit.isActive,
-              onTap: () => _openPage(AppRoutes.habitDetail, habitId: habit.id),
+              onTap: () => _openDetail(habit.id),
+              onToggle: () => _toggleToday(habit),
             ),
           ),
       ],
@@ -75,7 +103,7 @@ class _HabitListScreenState extends State<HabitListScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openPage(AppRoutes.habitForm),
+        onPressed: _openForm,
         label: const Text(
           '+ Yeni alışkanlık',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),

@@ -11,6 +11,7 @@ class HabitCard extends StatelessWidget {
     required this.done,
     required this.isActive,
     required this.onTap,
+    required this.onToggle,
   });
 
   final String name;
@@ -19,6 +20,7 @@ class HabitCard extends StatelessWidget {
   final bool done;
   final bool isActive;
   final VoidCallback onTap;
+  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +61,11 @@ class HabitCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (isActive) _CheckCircle(done: done),
+              if (isActive)
+                GestureDetector(
+                  onTap: onToggle,
+                  child: _CheckCircle(done: done),
+                ),
             ],
           ),
         ),
@@ -86,7 +92,6 @@ class _PassiveBadge extends StatelessWidget {
   }
 }
 
-/// Bugün tamamlandı işareti (şimdilik yalnızca görünüm).
 class _CheckCircle extends StatelessWidget {
   const _CheckCircle({required this.done});
 
@@ -99,9 +104,9 @@ class _CheckCircle extends StatelessWidget {
       height: 44,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: done ? AppColors.primary : Colors.white,
+        color: done ? AppColors.logoYellow : Colors.white,
         border: Border.all(
-          color: done ? AppColors.primary : AppColors.checkBorder,
+          color: done ? AppColors.logoYellow : AppColors.checkBorder,
           width: 2,
         ),
       ),

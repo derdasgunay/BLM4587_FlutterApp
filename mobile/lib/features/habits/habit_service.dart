@@ -79,6 +79,69 @@ Future<List<Habit>> fetchHabits() async {
   return Future.wait(futures);
 }
 
+class HabitDetail {
+  final Map<String, dynamic> habit;
+  final String meta;
+  final int streak;
+  final List<dynamic> logs;
+  final bool doneToday;
+
+  HabitDetail({
+    required this.habit,
+    required this.meta,
+    required this.streak,
+    required this.logs,
+    required this.doneToday,
+  });
+}
+
+Future<HabitDetail> fetchHabitDetail(int id) async {
+  final results = await Future.wait([
+    _getJson('/habits/$id'),
+    _getJson('/categories'),
+    _getJson('/habits/$id/streak'),
+    _getJson('/habits/$id/logs'),
+  ]);
+  final habit = results[0] as Map<String, dynamic>;
+  final categories = results[1] as List;
+  final logs = results[3] as List;
+
+  final categoryNames = <int, String>{};
+  for (final category in categories) {
+    categoryNames[category['id']] = category['name'];
+  }
+
+  final today = _today();
+  final doneToday = logs.any((log) => log['log_date'] == today && log['completed'] == true);
+
+  return HabitDetail(
+    habit: habit,
+    meta: _meta(habit, categoryNames),
+    streak: results[2]['streak'],
+    logs: logs,
+    doneToday: doneToday,
+  );
+}
+
+Future<void> deleteHabit(int id) async {
+  final r = await http.delete(Uri.parse('$baseUrl/habits/$id'));
+  if (r.statusCode != 204) throw Exception('Alışkanlık silinemedi');
+}
+
+Future<void> markToday(int id) async {
+  final r = await http.post(
+    Uri.parse('$baseUrl/habits/$id/logs'),
+    headers: {'Content-Type': 'application/json'},
+    body: jsonEncode({'log_date': _today(), 'completed': true}),
+  );
+  if (r.statusCode != 201) throw Exception('Bugün işaretlenemedi');
+}
+
+Future<void> unmarkToday(int id) async {
+  final r = await http.delete(Uri.parse('$baseUrl/habits/$id/logs/${_today()}'));
+  if (r.statusCode != 204) throw Exception('İşaret geri alınamadı');
+}
+
 Future<List<dynamic>> fetchCategories() async {
   final categories = await _getJson('/categories');
   return categories as List;
