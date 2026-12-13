@@ -191,7 +191,8 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
   }
 
   Widget _buildBody(AsyncSnapshot<HabitDetail> snapshot) {
-    if (snapshot.connectionState != ConnectionState.done) {
+    final isLoading = snapshot.connectionState != ConnectionState.done;
+    if (isLoading && !snapshot.hasData) {
       return const Center(child: CircularProgressIndicator());
     }
     if (snapshot.hasError) {

@@ -49,14 +49,22 @@ class _HabitListScreenState extends State<HabitListScreen> {
   }
 
   Widget _buildBody(AsyncSnapshot<List<Habit>> snapshot) {
-    if (snapshot.connectionState != ConnectionState.done) {
+    final isLoading = snapshot.connectionState != ConnectionState.done;
+    if (isLoading && !snapshot.hasData) {
       return const Padding(
         padding: EdgeInsets.only(top: 40),
         child: Center(child: CircularProgressIndicator()),
       );
     }
     if (snapshot.hasError) {
-      return const Text('Alışkanlıklar yüklenemedi');
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Alışkanlıklar yüklenemedi'),
+          const SizedBox(height: 12),
+          FilledButton(onPressed: _refresh, child: const Text('Tekrar dene')),
+        ],
+      );
     }
 
     final habits = snapshot.data!;
