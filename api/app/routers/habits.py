@@ -128,6 +128,20 @@ def list_logs(habit_id: int, db: Session = Depends(get_db)):
     return db.scalars(query).all()
 
 
+@router.delete("/{habit_id}/logs/{log_date}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_log(habit_id: int, log_date: date, db: Session = Depends(get_db)):
+    get_habit_or_404(habit_id, db)
+    query = select(DailyLog).where(
+        DailyLog.habit_id == habit_id, DailyLog.log_date == log_date
+    )
+    log = db.scalars(query).first()
+    if log is None:
+        raise HTTPException(status_code=404, detail="Kayıt bulunamadı")
+    db.delete(log)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/{habit_id}/streak", response_model=StreakRead)
 def get_streak(habit_id: int, db: Session = Depends(get_db)):
     get_habit_or_404(habit_id, db)
