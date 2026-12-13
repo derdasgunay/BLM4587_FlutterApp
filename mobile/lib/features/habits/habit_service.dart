@@ -23,9 +23,9 @@ class Habit {
 }
 
 Future<dynamic> _getJson(String path) async {
-  final r = await http.get(Uri.parse('$baseUrl$path'));
-  if (r.statusCode != 200) throw Exception('İstek başarısız: $path');
-  return jsonDecode(utf8.decode(r.bodyBytes));
+  final response = await http.get(Uri.parse('$baseUrl$path'));
+  if (response.statusCode != 200) throw Exception('İstek başarısız: $path');
+  return jsonDecode(utf8.decode(response.bodyBytes));
 }
 
 String _today() {
@@ -33,6 +33,19 @@ String _today() {
   final month = now.month.toString().padLeft(2, '0');
   final day = now.day.toString().padLeft(2, '0');
   return '${now.year}-$month-$day';
+}
+
+Map<int, String> _categoryNames(List<dynamic> categories) {
+  final names = <int, String>{};
+  for (final category in categories) {
+    names[category['id']] = category['name'];
+  }
+  return names;
+}
+
+bool _isDoneToday(List<dynamic> logs) {
+  final today = _today();
+  return logs.any((log) => log['log_date'] == today && log['completed'] == true);
 }
 
 String _meta(Map<String, dynamic> habit, Map<int, String> categoryNames) {
@@ -50,15 +63,13 @@ Future<Habit> _buildHabit(Map<String, dynamic> habit, Map<int, String> categoryN
   ]);
   final streak = results[0]['streak'];
   final logs = results[1] as List;
-  final today = _today();
-  final done = logs.any((log) => log['log_date'] == today && log['completed'] == true);
 
   return Habit(
     id: id,
     name: habit['name'],
     meta: _meta(habit, categoryNames),
     streak: streak,
-    done: done,
+    done: _isDoneToday(logs),
     isActive: habit['is_active'],
   );
 }
@@ -69,11 +80,7 @@ Future<List<Habit>> fetchHabits() async {
 
   final habits = await _getJson('/habits?user_id=${user['id']}') as List;
   final categories = await _getJson('/categories') as List;
-
-  final categoryNames = <int, String>{};
-  for (final category in categories) {
-    categoryNames[category['id']] = category['name'];
-  }
+  final categoryNames = _categoryNames(categories);
 
   final futures = habits.map((habit) => _buildHabit(habit, categoryNames));
   return Future.wait(futures);
@@ -103,43 +110,35 @@ Future<HabitDetail> fetchHabitDetail(int id) async {
     _getJson('/habits/$id/logs'),
   ]);
   final habit = results[0] as Map<String, dynamic>;
-  final categories = results[1] as List;
+  final categoryNames = _categoryNames(results[1] as List);
   final logs = results[3] as List;
-
-  final categoryNames = <int, String>{};
-  for (final category in categories) {
-    categoryNames[category['id']] = category['name'];
-  }
-
-  final today = _today();
-  final doneToday = logs.any((log) => log['log_date'] == today && log['completed'] == true);
 
   return HabitDetail(
     habit: habit,
     meta: _meta(habit, categoryNames),
     streak: results[2]['streak'],
     logs: logs,
-    doneToday: doneToday,
+    doneToday: _isDoneToday(logs),
   );
 }
 
 Future<void> deleteHabit(int id) async {
-  final r = await http.delete(Uri.parse('$baseUrl/habits/$id'));
-  if (r.statusCode != 204) throw Exception('Alışkanlık silinemedi');
+  final response = await http.delete(Uri.parse('$baseUrl/habits/$id'));
+  if (response.statusCode != 204) throw Exception('Alışkanlık silinemedi');
 }
 
 Future<void> markToday(int id) async {
-  final r = await http.post(
+  final response = await http.post(
     Uri.parse('$baseUrl/habits/$id/logs'),
     headers: {'Content-Type': 'application/json'},
     body: jsonEncode({'log_date': _today(), 'completed': true}),
   );
-  if (r.statusCode != 201) throw Exception('Bugün işaretlenemedi');
+  if (response.statusCode != 201) throw Exception('Bugün işaretlenemedi');
 }
 
 Future<void> unmarkToday(int id) async {
-  final r = await http.delete(Uri.parse('$baseUrl/habits/$id/logs/${_today()}'));
-  if (r.statusCode != 204) throw Exception('İşaret geri alınamadı');
+  final response = await http.delete(Uri.parse('$baseUrl/habits/$id/logs/${_today()}'));
+  if (response.statusCode != 204) throw Exception('İşaret geri alınamadı');
 }
 
 Future<List<dynamic>> fetchCategories() async {
@@ -157,19 +156,19 @@ Future<void> createHabit(Map<String, dynamic> body) async {
   if (user == null) throw Exception('Oturum bulunamadı');
   body['user_id'] = user['id'];
 
-  final r = await http.post(
+  final response = await http.post(
     Uri.parse('$baseUrl/habits'),
     headers: {'Content-Type': 'application/json'},
     body: jsonEncode(body),
   );
-  if (r.statusCode != 201) throw Exception('Alışkanlık eklenemedi');
+  if (response.statusCode != 201) throw Exception('Alışkanlık eklenemedi');
 }
 
 Future<void> updateHabit(int id, Map<String, dynamic> body) async {
-  final r = await http.put(
+  final response = await http.put(
     Uri.parse('$baseUrl/habits/$id'),
     headers: {'Content-Type': 'application/json'},
     body: jsonEncode(body),
   );
-  if (r.statusCode != 200) throw Exception('Alışkanlık güncellenemedi');
+  if (response.statusCode != 200) throw Exception('Alışkanlık güncellenemedi');
 }

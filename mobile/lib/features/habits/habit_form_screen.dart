@@ -56,6 +56,7 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
         final habit = await fetchHabit(widget.habitId!);
         _fillForm(habit);
       }
+      if (!mounted) return;
       setState(() {
         _categories = categories;
         _loading = false;

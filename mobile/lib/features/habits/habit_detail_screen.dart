@@ -18,27 +18,20 @@ String _textOrDash(String? value) {
 }
 
 class HabitDetailScreen extends StatefulWidget {
-  const HabitDetailScreen({super.key});
+  const HabitDetailScreen({super.key, required this.habitId});
+
+  final int habitId;
 
   @override
   State<HabitDetailScreen> createState() => _HabitDetailScreenState();
 }
 
 class _HabitDetailScreenState extends State<HabitDetailScreen> {
-  late int _habitId;
-  Future<HabitDetail>? _detailFuture;
+  late Future<HabitDetail> _detailFuture = fetchHabitDetail(widget.habitId);
   bool _busy = false;
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_detailFuture != null) return;
-    _habitId = ModalRoute.of(context)!.settings.arguments as int;
-    _detailFuture = fetchHabitDetail(_habitId);
-  }
-
   void _reload() {
-    final future = fetchHabitDetail(_habitId);
+    final future = fetchHabitDetail(widget.habitId);
     setState(() {
       _detailFuture = future;
     });
@@ -49,7 +42,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
   }
 
   Future<void> _openEditForm() async {
-    final saved = await Navigator.pushNamed(context, AppRoutes.habitForm, arguments: _habitId);
+    final saved = await Navigator.pushNamed(context, AppRoutes.habitForm, arguments: widget.habitId);
     if (saved == true) _reload();
   }
 
@@ -57,9 +50,9 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
     setState(() => _busy = true);
     try {
       if (doneToday) {
-        await unmarkToday(_habitId);
+        await unmarkToday(widget.habitId);
       } else {
-        await markToday(_habitId);
+        await markToday(widget.habitId);
       }
     } catch (_) {
       if (mounted) _showMessage('İşlem kaydedilemedi');
@@ -94,7 +87,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
     final confirmed = await _confirmDelete();
     if (!confirmed) return;
     try {
-      await deleteHabit(_habitId);
+      await deleteHabit(widget.habitId);
       if (!mounted) return;
       Navigator.pop(context, true);
     } catch (_) {
@@ -105,7 +98,6 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
   Widget _buildContent(HabitDetail detail) {
     final habit = detail.habit;
     final logs = detail.logs;
-    final period = habit['period'] == 'Weekly' ? 'Haftalık' : 'Günlük';
     final status = habit['is_active'] ? 'Aktif' : 'Pasif';
 
     return ListView(
@@ -126,8 +118,6 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
         _StreakBanner(streak: detail.streak),
         const SizedBox(height: 16),
         InfoCard(rows: [
-          InfoRow('Periyot', period),
-          InfoRow('Hedef', '${habit['target_count']} kez'),
           InfoRow('Durum', status),
         ]),
         const SizedBox(height: 16),
@@ -149,7 +139,6 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
               _LogRow(
                 date: _shortDate(logs[i]['log_date']),
                 done: logs[i]['completed'],
-                note: logs[i]['note'] ?? 'Not yok',
                 showDivider: i > 0,
               ),
           ],
@@ -306,13 +295,11 @@ class _LogRow extends StatelessWidget {
   const _LogRow({
     required this.date,
     required this.done,
-    required this.note,
     required this.showDivider,
   });
 
   final String date;
   final bool done;
-  final String note;
   final bool showDivider;
 
   @override
@@ -332,20 +319,13 @@ class _LogRow extends StatelessWidget {
             child: Text(date, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
           ),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  done ? 'Yapıldı' : 'Yapılmadı',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: done ? AppColors.ink : AppColors.danger,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(note, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
-              ],
+            child: Text(
+              done ? 'Yapıldı' : 'Yapılmadı',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: done ? AppColors.ink : AppColors.danger,
+              ),
             ),
           ),
         ],
